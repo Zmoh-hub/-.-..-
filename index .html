@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مغامرة الصيغة العلمية</title>
+<meta name="claude:search" content="لعبة منصات تعليمية تفاعلية بالعربية على نمط ألعاب ماريو الكلاسيكية. يتحرك اللاعب ويقفز ليضرب صناديق الأسئلة بالإجابة الصحيحة في موضوع الصيغة العلمية للأعداد. من إعداد المعلمة زينب محمد اسليم.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#1b1b2f;--fg:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root{--bg:#10101c;--fg:#fff}}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Tahoma,Arial,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+#wrap{position:relative;width:100%;max-width:900px}
+canvas{width:100%;display:block;background:#5c94fc;image-rendering:pixelated}
+#hud{position:absolute;top:0;right:0;left:0;padding:6px 10px;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+#top{display:flex;justify-content:space-between;font-weight:bold;font-size:clamp(11px,2.6vw,18px);text-shadow:2px 2px 0 #000}
+#q{background:rgba(0,0,0,.65);border:3px solid #fff;border-radius:8px;padding:5px 10px;font-size:clamp(13px,3.2vw,22px);font-weight:bold;text-align:center}
+#msg{text-align:center;font-weight:bold;font-size:clamp(14px,3.4vw,24px);color:#ffe36b;text-shadow:2px 2px 0 #000;min-height:1.4em}
+#ov{position:absolute;inset:0;background:rgba(0,0,0,.8);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;gap:10px}
+#ov h1{margin:0;color:#ffd23f;font-size:clamp(22px,6vw,44px);text-shadow:3px 3px 0 #c0392b}
+#ov p{margin:0;font-size:clamp(13px,3vw,20px);line-height:1.6}
+button.go{background:#e74c3c;color:#fff;border:4px solid #fff;border-radius:10px;font-size:clamp(16px,4vw,26px);padding:8px 28px;font-weight:bold;box-shadow:0 5px 0 #8e2a20;font-family:inherit}
+#ctl{display:flex;justify-content:space-between;width:100%;max-width:900px;padding:10px 14px;direction:ltr}
+.b{width:72px;height:72px;border-radius:50%;background:#e74c3c;border:4px solid #fff;color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 0 #8e2a20}
+.b:active{transform:translateY(4px);box-shadow:none}
+.dp{display:flex;gap:12px}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="c" width="800" height="450"></canvas>
+<div id="hud">
+<div id="top"><span id="sc">النقاط: 0</span><span id="qn">السؤال 1/10</span><span id="lv">❤️❤️❤️</span></div>
+<div id="q"></div><div id="msg"></div>
+</div>
+<div id="ov">
+<h1>🍄 مغامرة الصيغة العلمية 🍄</h1>
+<p>من إعداد المعلمة<br><b style="color:#ffd23f;font-size:1.3em">أ. زينب محمد اسليم</b></p>
+<p>اقفز واضرب من الأسفل صندوق الإجابة الصحيحة<br>تجنّب الفطريات الغاضبة أو اقفز فوقها، ثم اوصل إلى العلم 🚩</p>
+<p style="font-size:.8em;opacity:.8">الأسهم أو A/D للحركة · مسافة أو W للقفز</p>
+<button class="go" id="start">ابدأ اللعب</button>
+</div>
+</div>
+<div id="ctl">
+<div class="dp"><div class="b" id="bl">◀</div><div class="b" id="br">▶</div></div>
+<div class="b" id="bj" style="background:#27ae60;box-shadow:0 5px 0 #145a32">⬆</div>
+</div>
+<script>
+const C=document.getElementById('c'),X=C.getContext('2d'),W=800,H=450,G=380,N=10,SP=460,FX=500+N*SP;
+const Q=[
+["اكتب 4000 بالصيغة العلمية",["4 × 10³","40 × 10²","0.4 × 10⁴"]],
+["اكتب 800000 بالصيغة العلمية",["8 × 10⁵","8 × 10⁶","80 × 10⁴"]],
+["اكتب 25000 بالصيغة العلمية",["2.5 × 10⁴","25 × 10³","2.5 × 10³"]],
+["اكتب 8900 بالصيغة العلمية",["8.9 × 10³","89 × 10²","8.9 × 10²"]],
+["اكتب 0.9 بالصيغة العلمية",["9 × 10⁻¹","9 × 10¹","0.9 × 10⁰"]],
+["اكتب 0.0065 بالصيغة العلمية",["6.5 × 10⁻³","6.5 × 10⁻²","65 × 10⁻⁴"]],
+["اكتب 0.0000423 بالصيغة العلمية",["4.23 × 10⁻⁵","4.23 × 10⁻⁴","42.3 × 10⁻⁶"]],
+["اكتب 3 × 10⁴ كعدد عادي",["30000","3000","300000"]],
+["اكتب 2 × 10⁻³ كعدد عادي",["0.002","0.02","2000"]],
+["لماذا لا يُعد 45.8 × 10⁵ صيغة علمية؟",["المعامل > 10","الأس موجب","الأساس ≠ 10"]]
+];
+let p,bl,en,prog,score,lives,cam,state='menu',inv=0,t=0,msgT=0,coins=[];
+const K={l:0,r:0,j:0};
+const $=id=>document.getElementById(id);
+function beep(f,d,ty){try{const a=beep.a||(beep.a=new (window.AudioContext||window.webkitAudioContext)()),o=a.createOscillator(),g=a.createGain();o.type=ty||'square';o.frequency.value=f;g.gain.value=.06;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d)}catch(e){}}
+function say(s){$('msg').textContent=s;msgT=120}
+function init(){
+p={x:100,y:G-38,w:26,h:38,vx:0,vy:0,on:0,f:1};prog=0;score=0;lives=3;cam=0;inv=0;coins=[];bl=[];en=[];
+for(let i=0;i<N;i++){const o=Q[i][1],ord=[0,1,2].sort(()=>Math.random()-.5);
+ord.forEach((k,j)=>bl.push({x:500+i*SP+j*100,y:215,w:84,h:50,st:0,lab:o[k],ok:k==0,q:i,bump:0}));
+en.push({x:500+i*SP+300,y:G-28,w:28,h:28,x0:500+i*SP+220,x1:500+i*SP+380,d:-1,alive:1})}
+upd();state='play'}
+function upd(){$('sc').textContent='النقاط: '+score;$('lv').textContent='❤️'.repeat(Math.max(lives,0));
+$('qn').textContent='السؤال '+Math.min(prog+1,N)+'/'+N;
+$('q').textContent=prog<N?Q[prog][0]:'اتجه إلى العلم 🚩'}
+function hurt(){if(inv>0)return;lives--;inv=120;beep(120,.3,'sawtooth');
+p.x=Math.max(100,(prog>0?500+(prog-1)*SP+250:100));p.y=G-p.h;p.vy=0;
+if(lives<=0)return end(false);say('احذر! 💥');upd()}
+function end(w){state='end';$('ov').style.display='flex';
+$('ov').innerHTML=w?`<h1>🏆 أحسنت! 🏆</h1><p>أنهيت اللعبة بنجاح<br>النقاط: <b>${score}</b></p><p>إعداد المعلمة أ. زينب محمد اسليم</p><button class="go" onclick="again()">العب مرة أخرى</button>`:`<h1>💀 انتهت المحاولات</h1><p>النقاط: <b>${score}</b><br>حاول مرة أخرى وراجع الصيغة العلمية</p><button class="go" onclick="again()">إعادة المحاولة</button>`;
+beep(w?880:100,.5)}
+function again(){$('ov').style.display='none';init()}
+function hit(b){
+if(b.st||b.q!=prog){b.bump=8;return}
+if(b.ok){b.st=1;score+=100;prog++;beep(988,.1);setTimeout(()=>beep(1319,.25),90);say('إجابة صحيحة! ⭐');
+bl.forEach(o=>{if(o.q==b.q&&!o.st)o.st=3});for(let i=0;i<5;i++)coins.push({x:b.x+42,y:b.y-10,vy:-6-i,vx:(i-2)*1.5,l:40});upd()}
+else{b.st=2;b.bump=8;lives--;beep(150,.3,'sawtooth');say('إجابة خاطئة ❌ جرّب صندوقاً آخر');upd();if(lives<=0)end(false)}}
+function ov(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function step(){
+t++;if(msgT>0&&--msgT==0)$('msg').textContent='';if(inv>0)inv--;
+p.vx=(K.r-K.l)*3.6;if(p.vx)p.f=p.vx>0?1:-1;
+p.x+=p.vx;if(p.x<0)p.x=0;
+for(const b of bl)if(ov(p,b)){if(p.vx>0)p.x=b.x-p.w;else if(p.vx<0)p.x=b.x+b.w}
+if(K.j&&p.on){p.vy=-13.5;p.on=0;beep(500,.12)}
+p.vy+=.6;p.y+=p.vy;const vy0=p.vy;p.on=0;
+if(p.y+p.h>=G){p.y=G-p.h;p.vy=0;p.on=1}
+for(const b of bl)if(ov(p,b)){if(vy0>0){p.y=b.y-p.h;p.vy=0;p.on=1}else{p.y=b.y+b.h;p.vy=0;hit(b)}}
+for(const b of bl)if(b.bump>0)b.bump--;
+for(const e of en){if(!e.alive)continue;e.x+=e.d*1.1;if(e.x<e.x0)e.d=1;if(e.x>e.x1)e.d=-1;
+if(ov(p,e)){if(p.vy>0&&p.y+p.h-e.y<22){e.alive=0;p.vy=-8;score+=50;beep(700,.1);upd()}else hurt()}}
+for(const c of coins){c.x+=c.vx;c.y+=c.vy;c.vy+=.4;c.l--}coins=coins.filter(c=>c.l>0);
+if(p.x+p.w>FX&&state=='play'){if(prog>=N){score+=lives*200;upd();end(true)}else{p.x=FX-p.w-4;say('أجب عن كل الأسئلة أولاً! ✋')}}
+cam=Math.max(0,Math.min(p.x-300,FX+250-W))}
+function rr(x,y,w,h,c){X.fillStyle=c;X.fillRect(Math.round(x),Math.round(y),w,h)}
+function draw(){
+X.fillStyle='#5c94fc';X.fillRect(0,0,W,H);
+for(let i=0;i<12;i++){const x=((i*330-cam*.3)%4000+4000)%4000-200,y=40+(i%3)*45;X.fillStyle='#fff';X.beginPath();X.arc(x,y,20,0,7);X.arc(x+25,y-8,26,0,7);X.arc(x+52,y,20,0,7);X.fill()}
+for(let i=0;i<14;i++){const x=((i*420-cam*.5)%5000+5000)%5000-300;X.fillStyle='#2e9e3a';X.beginPath();X.arc(x,G,90,Math.PI,0);X.fill();X.fillStyle='#1d7a28';X.beginPath();X.arc(x+30,G-20,10,0,7);X.fill()}
+X.save();X.translate(-Math.round(cam),0);
+for(let x=Math.floor(cam/40)*40;x<cam+W+40;x+=40){rr(x,G,40,H-G,'#c84c0c');rr(x,G,40,6,'#3cbc3c');X.strokeStyle='#7a2c00';X.strokeRect(x+.5,G+8.5,39,30);X.strokeRect(x+.5,G+38.5,39,30)}
+for(let i=0;i<N;i++){const px=500+i*SP-90;rr(px,G-60,50,60,'#0a9d2e');rr(px-6,G-60,62,18,'#13c441');rr(px+8,G-42,8,42,'#0d7a24')}
+for(const b of bl){const by=b.y-(b.bump>4?5:0);let col='#f8b800',tx='#4a2c00';
+if(b.st==1)col='#2ecc71';else if(b.st==2){col='#7f8c8d';tx='#c0392b'}else if(b.st==3){col='#a07a3c';tx='#5a4222'}
+rr(b.x,by,b.w,b.h,'#000');rr(b.x+3,by+3,b.w-6,b.h-6,col);rr(b.x+3,by+3,b.w-6,5,'rgba(255,255,255,.4)');
+X.fillStyle=tx;X.font='bold 16px Arial';X.textAlign='center';X.direction='ltr';X.fillText(b.lab,b.x+b.w/2,by+b.h/2+6);
+if(b.st==0&&b.q==prog){X.fillStyle='#fff';X.font='bold 14px Arial';X.fillText('؟',b.x+b.w/2,by-6)}}
+for(const e of en){if(!e.alive)continue;const w=Math.sin(t/6)*2;X.fillStyle='#8b4513';X.beginPath();X.arc(e.x+14,e.y+12,15,Math.PI,0);X.fill();rr(e.x+2,e.y+12,24,10,'#e8b07a');rr(e.x+(w>0?0:4),e.y+22,10,6,'#000');rr(e.x+14+(w>0?4:0),e.y+22,10,6,'#000');rr(e.x+6,e.y+8,5,6,'#fff');rr(e.x+17,e.y+8,5,6,'#fff');rr(e.x+8,e.y+9,3,4,'#000');rr(e.x+17,e.y+9,3,4,'#000')}
+rr(FX+10,G-220,6,220,'#ddd');X.fillStyle='#e74c3c';X.beginPath();X.moveTo(FX+16,G-220);X.lineTo(FX+70,G-200);X.lineTo(FX+16,G-180);X.fill();
+X.fillStyle='#ffd23f';X.beginPath();X.arc(FX+13,G-224,7,0,7);X.fill();
+rr(FX+90,G-120,90,120,'#b5651d');rr(FX+120,G-70,30,70,'#3b1d00');
+for(const c of coins){X.fillStyle='#ffd23f';X.beginPath();X.ellipse(c.x,c.y,6,9,0,0,7);X.fill()}
+if(inv%8<4){const x=p.x,y=p.y,f=p.f,s=Math.sin(t/4)*(p.vx&&p.on?3:0);
+rr(x+3,y,22,8,'#1e90ff');rr(f>0?x+10:x-2,y+6,18,4,'#1e90ff');
+rr(x+4,y+8,20,12,'#ffcc99');rr(f>0?x+16:x+6,y+11,4,4,'#000');
+rr(x+2,y+20,24,12,'#ff6a00');rr(x+8,y+20,4,12,'#ffd23f');rr(x+16,y+20,4,12,'#ffd23f');
+rr(x+2+s,y+32,10,6,'#5b2c0a');rr(x+16-s,y+32,10,6,'#5b2c0a')}
+X.restore();
+X.textAlign='right'}
+function loop(){if(state=='play')step();draw();requestAnimationFrame(loop)}
+$('start').onclick=()=>{$('ov').style.display='none';init()};
+const kd={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',ArrowUp:'j',w:'j',' ':'j'};
+addEventListener('keydown',e=>{const k=kd[e.key];if(k){K[k]=1;e.preventDefault()}});
+addEventListener('keyup',e=>{const k=kd[e.key];if(k)K[k]=0});
+[['bl','l'],['br','r'],['bj','j']].forEach(([id,k])=>{const el=$(id);
+['pointerdown'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();K[k]=1}));
+['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>K[k]=0))});
+init();state='menu';loop();
+</script>
+</body>
+</html>
